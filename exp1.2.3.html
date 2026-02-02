@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SVG Drawing Tool</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #eef1f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h2 { margin: 10px; }
+
+    .toolbar {
+      margin-bottom: 10px;
+    }
+
+    select, input, button {
+      padding: 6px 10px;
+      margin-right: 6px;
+      font-size: 14px;
+    }
+
+    svg {
+      width: 90vw;
+      height: 70vh;
+      border: 2px solid #333;
+      background: #fff;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body>
+
+<h2>SVG Drawing Tool</h2>
+
+<div class="toolbar">
+  Shape:
+  <select id="shape">
+    <option value="rect">Rectangle</option>
+    <option value="circle">Circle</option>
+    <option value="line">Line</option>
+  </select>
+
+  Color:
+  <input type="color" id="color" value="#ff0000">
+
+  <button id="undo">Undo</button>
+</div>
+
+<svg id="canvas"></svg>
+
+<script>
+const svg = document.getElementById("canvas");
+const shapeSelect = document.getElementById("shape");
+const colorPicker = document.getElementById("color");
+const undoBtn = document.getElementById("undo");
+
+let startX, startY;
+let drawing = false;
+let currentShape = null;
+let shapes = [];
+
+function getMousePosition(evt) {
+  const rect = svg.getBoundingClientRect();
+  return {
+    x: evt.clientX - rect.left,
+    y: evt.clientY - rect.top
+  };
+}
+
+svg.addEventListener("mousedown", (e) => {
+  drawing = true;
+  const pos = getMousePosition(e);
+  startX = pos.x;
+  startY = pos.y;
+
+  const color = colorPicker.value;
+  const type = shapeSelect.value;
+
+  if (type === "rect") {
+    currentShape = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    currentShape.setAttribute("x", startX);
+    currentShape.setAttribute("y", startY);
+    currentShape.setAttribute("width", 0);
+    currentShape.setAttribute("height", 0);
+    currentShape.setAttribute("fill", color);
+  }
+
+  if (type === "circle") {
+    currentShape = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    currentShape.setAttribute("cx", startX);
+    currentShape.setAttribute("cy", startY);
+    currentShape.setAttribute("r", 0);
+    currentShape.setAttribute("fill", color);
+  }
+
+  if (type === "line") {
+    currentShape = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    currentShape.setAttribute("x1", startX);
+    currentShape.setAttribute("y1", startY);
+    currentShape.setAttribute("x2", startX);
+    currentShape.setAttribute("y2", startY);
+    currentShape.setAttribute("stroke", color);
+    currentShape.setAttribute("stroke-width", 3);
+  }
+
+  svg.appendChild(currentShape);
+  shapes.push(currentShape);
+});
+
+svg.addEventListener("mousemove", (e) => {
+  if (!drawing) return;
+  const pos = getMousePosition(e);
+  const x = pos.x;
+  const y = pos.y;
+
+  if (currentShape.tagName === "rect") {
+    currentShape.setAttribute("width", Math.abs(x - startX));
+    currentShape.setAttribute("height", Math.abs(y - startY));
+    currentShape.setAttribute("x", Math.min(x, startX));
+    currentShape.setAttribute("y", Math.min(y, startY));
+  }
+
+  if (currentShape.tagName === "circle") {
+    const r = Math.sqrt((x - startX) ** 2 + (y - startY) ** 2);
+    currentShape.setAttribute("r", r);
+  }
+
+  if (currentShape.tagName === "line") {
+    currentShape.setAttribute("x2", x);
+    currentShape.setAttribute("y2", y);
+  }
+});
+
+window.addEventListener("mouseup", () => {
+  drawing = false;
+  currentShape = null;
+});
+
+undoBtn.addEventListener("click", () => {
+  const lastShape = shapes.pop();
+  if (lastShape) svg.removeChild(lastShape);
+});
+</script>
+
+</body>
+</html>
